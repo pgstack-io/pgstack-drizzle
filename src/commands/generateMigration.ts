@@ -65,7 +65,7 @@ BEGIN
     END LOOP;
   END IF;
 
-  CREATE OR REPLACE FUNCTION public._pgstack_orm_row_trigger_func()
+  CREATE OR REPLACE FUNCTION public._pgstack_row_trigger_func()
     RETURNS TRIGGER
   AS $$
   DECLARE
@@ -82,6 +82,9 @@ BEGIN
       PERFORM pg_logical_emit_message(true, '_pgstack', metadata);
     END IF;
 
+    IF TG_LEVEL = 'STATEMENT' THEN
+      RETURN NULL;
+    END IF;
     IF (TG_OP = 'DELETE') THEN
       RETURN OLD;
     ELSE
@@ -96,32 +99,49 @@ BEGIN
     target record;
   BEGIN
     FOR target IN
-      SELECT relation.oid, namespace.nspname AS schemaname, relation.relname AS tablename
+      SELECT relation.oid, namespace.nspname AS schemaname, relation.relname AS tablename,
+        relation.relispartition AS is_partition
       FROM pg_class AS relation
       JOIN pg_namespace AS namespace ON namespace.oid = relation.relnamespace
-      WHERE (namespace.nspname = 'public' OR relation.oid = ANY(previous_tables))
+      WHERE ((namespace.nspname NOT IN ('information_schema', 'pg_catalog')
+              AND namespace.nspname NOT LIKE 'pg_toast%' AND namespace.nspname NOT LIKE 'pg_temp_%')
+             OR relation.oid = ANY(previous_tables))
         AND relation.relkind IN ('r', 'p')
       ORDER BY (SELECT count(*) FROM pg_partition_ancestors(relation.oid)), relation.oid
     LOOP
-      -- A parent trigger may already have attached a trigger to this partition.
-      IF EXISTS (
-        SELECT 1
-        FROM pg_trigger AS installed
-        JOIN pg_proc AS handler ON handler.oid = installed.tgfoid
-        WHERE NOT installed.tgisinternal AND (installed.tgtype & 1) = 1
-          AND handler.proname IN ('_pgstack_row_trigger_func', '_pgstack_orm_row_trigger_func', '_bemi_row_trigger_func')
-          AND (installed.tgrelid = target.oid OR installed.tgrelid IN (
-            SELECT relid FROM pg_partition_tree(target.oid)
-          ))
-      ) THEN
-        CONTINUE;
-      END IF;
-      EXECUTE format(
-        'CREATE TRIGGER _pgstack_orm_context_row
-         BEFORE INSERT OR UPDATE OR DELETE ON %I.%I FOR EACH ROW
-         EXECUTE FUNCTION public._pgstack_orm_row_trigger_func()',
-        target.schemaname, target.tablename
-      );
+      BEGIN
+        -- A parent trigger may already have attached a trigger to this partition.
+        IF NOT EXISTS (
+          SELECT 1
+          FROM pg_trigger AS installed
+          JOIN pg_proc AS handler ON handler.oid = installed.tgfoid
+          WHERE (installed.tgtype & 1) = 1
+            AND handler.proname IN ('_pgstack_row_trigger_func', '_bemi_row_trigger_func')
+            AND (installed.tgrelid = target.oid OR installed.tgrelid IN (
+              SELECT relid FROM pg_partition_tree(target.oid)
+            ))
+        ) THEN
+          EXECUTE format(
+            'CREATE TRIGGER _pgstack_context_row
+             BEFORE INSERT OR UPDATE OR DELETE ON %I.%I FOR EACH ROW
+             EXECUTE FUNCTION public._pgstack_row_trigger_func()',
+            target.schemaname, target.tablename
+          );
+        END IF;
+        -- Statement triggers are not cloned to partitions, so only cover non-partition tables.
+        IF NOT target.is_partition AND NOT EXISTS (
+          SELECT 1 FROM pg_trigger WHERE tgrelid = target.oid AND tgname = '_pgstack_context_truncate'
+        ) THEN
+          EXECUTE format(
+            'CREATE TRIGGER _pgstack_context_truncate
+             BEFORE TRUNCATE ON %I.%I FOR EACH STATEMENT
+             EXECUTE FUNCTION public._pgstack_row_trigger_func()',
+            target.schemaname, target.tablename
+          );
+        END IF;
+      EXCEPTION WHEN insufficient_privilege OR wrong_object_type OR lock_not_available OR undefined_table OR duplicate_object THEN
+        RAISE NOTICE 'Cannot install PgStack context trigger on %.%: %', target.schemaname, target.tablename, SQLERRM;
+      END;
     END LOOP;
   END;
   $procedure$;
