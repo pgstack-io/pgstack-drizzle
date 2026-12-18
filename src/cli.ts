@@ -5,7 +5,7 @@ import { generateMigration } from "./commands/generateMigration";
 
 const program = new Command();
 
-program.name("bemi").description("CLI to Bemi utilities").version("0.1.0");
+program.name("bemi").description("CLI to Bemi utilities").version("0.1.2");
 
 program.
   command("migration:generate").

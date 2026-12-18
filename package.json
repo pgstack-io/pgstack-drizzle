@@ -1,7 +1,7 @@
 {
   "name": "@bemi-io/drizzle",
-  "version": "0.1.0",
-  "description": "Automatic database change tracking for Drizzle.",
+  "version": "0.1.2",
+  "description": "DEPRECATED: Renamed to @pgstack-io/drizzle. Automatic database change tracking for Drizzle.",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "files": [
@@ -10,13 +10,13 @@
   "bin": {
     "bemi": "./dist/cli.js"
   },
-  "repository": "git://github.com/BemiHQ/bemi-io-drizzle.git",
-  "author": "",
+  "repository": "https://github.com/pgstack-io/pgstack-drizzle.git",
+  "author": "Evgeny Li <evgeny@pgstack.io>",
   "license": "LGPL-3.0",
   "bugs": {
-    "url": "https://github.com/BemiHQ/bemi-io-drizzle/issues"
+    "url": "https://github.com/pgstack-io/pgstack-drizzle/issues"
   },
-  "homepage": "https://github.com/BemiHQ/bemi-io-drizzle",
+  "homepage": "https://github.com/pgstack-io/pgstack-drizzle",
   "dependencies": {
     "commander": "^11.1.0"
   },

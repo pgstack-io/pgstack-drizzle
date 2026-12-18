@@ -1,8 +1,6 @@
-<div align="center">
-  <a href="https://bemi.io">
-    <img width="1201" alt="bemi-banner" src="https://docs.bemi.io/img/bemi-banner.png">
-  </a>
+> ⚠️ This package is deprecated. Switch to [`@pgstack-io/drizzle`](https://www.npmjs.com/package/@pgstack-io/drizzle). Development continues in [github.com/pgstack-io/pgstack-drizzle](https://github.com/pgstack-io/pgstack-drizzle).
 
+<div align="center">
   <p align="center">
     <a href="https://bemi.io">Website</a>
     ·
@@ -116,9 +114,7 @@ On the database level, Bemi securely connects to PostgreSQL's [Write-Ahead Log](
 
 On the application level, this package automatically passes application context to the replication logs to enhance the low-level database changes. For example, information about a user who made a change, an API endpoint where the change was triggered, a worker name that automatically triggered database changes, etc.
 
-Bemi workers then stitch the low-level data with the application context and store this information in a structured easily queryable format, as depicted below:
-
-![bemi-architechture](https://docs.bemi.io/img/architecture.png)
+Bemi workers then stitch the low-level data with the application context and store this information in a structured easily queryable format.
 
 The cloud solution includes worker ingesters, queues for fault tolerance, and a serverless PostgreSQL. If you are interested in running a self-hosted version yourself, see our [self-hosting docs](https://docs.bemi.io/self-hosting).
 
