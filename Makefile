@@ -4,6 +4,9 @@ install:
 build:
 	pnpm run build
 
+test:
+	pnpm run test
+
 login:
 	npm login
 
@@ -11,4 +14,4 @@ publish:
 	npm publish --access public
 
 unpublish:
-	npm unpublish @bemi-io/drizzle@$$VERSION --force
+	npm unpublish @pgstack-io/drizzle@$$VERSION --force

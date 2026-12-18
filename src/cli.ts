@@ -5,7 +5,7 @@ import { generateMigration } from "./commands/generateMigration";
 
 const program = new Command();
 
-program.name("bemi").description("CLI to Bemi utilities").version("0.1.0");
+program.name("pgstack-drizzle").description("CLI to PgStack utilities").version("0.2.0");
 
 program.
   command("migration:generate").

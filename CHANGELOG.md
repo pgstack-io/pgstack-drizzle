@@ -1,5 +1,3 @@
 # Changelog
 
-## v0.1.0
-
-- Init package
+See [GitHub Releases](https://github.com/pgstack-io/pgstack-drizzle/releases) for version history and release notes.
