@@ -14,4 +14,5 @@ publish:
 	npm publish --access public
 
 unpublish:
-	npm unpublish @pgstack-io/drizzle@$$VERSION --force
+	@test -n "$(VERSION)" || (echo "Usage: make unpublish VERSION=x.y.z" && exit 1)
+	npm unpublish @pgstack-io/drizzle@$(VERSION) --force
